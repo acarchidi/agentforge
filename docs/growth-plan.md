@@ -285,6 +285,40 @@ Deliverables (one PR, version 0.5.0):
   url-check, vendor index as a licensed feed) and write a new plan. If guard-origin calls
   exist from ≥ 3 wallets, double down on WP-9 and WP-5.
 
+### WP-11 · Learn why agents call us, then convert the free MCP users (added 2026-12-02 review)
+
+Why: after four weeks Bet 1 has 0 Guard calls and 0 credit packs; outside payments are uptime
+bots ($0.09/30d). The only growing signal is free MCP use (321 calls, 29 clients, led by
+`content_scan`, `preflight`, `signature_check`). We do not know who those clients are or why they
+call. x402 and MCP give us no identity, so the response body is our only channel to them.
+
+- **WP-11a · Feedback ask in every response (main repo).** Every successful paid response and every
+  MCP tool result carries a short `feedback` field: one line naming `POST /feedback` and the
+  `send_feedback` MCP tool and asking what the caller is building and what is missing. Keep it one
+  string, no LLM. Add an optional `context` field (max 500 chars, "what are you using this for")
+  to `src/schemas/feedback.ts`, the `send_feedback` MCP tool, `/contact` and OpenAPI; store it;
+  `scripts/feedbackReport.ts` prints it. Acceptance: a paid call and an MCP call on production
+  both show the field; a `send_feedback` with `context` appears in `feedbackReport.ts`.
+- **WP-11b · Targeted next-step hints for pollers (main repo).** `/v1/gas` and MCP `gas_oracle`
+  responses suggest `/v1/watch` (webhook instead of polling); `/v1/ping` suggests `preflight` with
+  the free MCP tier. One string each in the existing `relatedServices`/pitch module, no new calls.
+  Acceptance: production responses show them; tests cover the strings.
+- **WP-11c · Free API key (main repo).** `POST /keys` (free, rate-limited) issues a key; MCP and
+  REST accept `Authorization: Bearer <key>`; a keyed client gets a higher free daily cap than
+  anonymous clients (anonymous stays 10/day; keyed 50/day) and usage is counted per key in
+  `growthMetrics.ts` (`keys_issued`, `keyed_calls`). Optional `contact` and `context` at signup,
+  never required, never published. Acceptance: issue a key on production, make a keyed MCP call,
+  see it counted.
+- **WP-11d · Flat monthly plan (main repo; needs §7-G).** Plan page + `/v1/plans` JSON describing
+  one flat plan (e.g. $19/month, 10k checks) paid through a Stripe Payment Link the owner creates;
+  a Stripe webhook (`STRIPE_WEBHOOK_SECRET`) raises the key's cap. Until §7-G is done, ship only
+  the page with "coming soon" and the cap logic behind a flag; log "waiting on owner".
+- **WP-11e · Grant drafts (private, `_launch/grants/`).** Draft applications for the Solana
+  "Security for the agentic age" request and the Base Builder Grant using the real metrics from
+  `growthMetrics.ts` (no inflated numbers) and the product facts in the README. The executor only
+  drafts; the owner submits (§7-H). Acceptance: two drafts exist and one line per grant is added
+  under "Waiting on owner".
+
 ---
 
 ## 5. Pricing and unit economics for the new work
@@ -350,6 +384,9 @@ E. **dev.to API key** (optional, for auto-posting the weekly report): dev.to →
    Extensions → "DEV Community API Keys" → generate → `gh secret set DEVTO_API_KEY`.
 F. **Keepalive** stays yours: when the daily check says `LISTINGS_DUE`, click Run on
    `npm run keepalive` (about $1 a month).
+G. **Stripe** (for WP-11d): create a Stripe account, a $19/month Payment Link, and a webhook to
+   `https://agentforge-taupe.vercel.app/stripe/webhook`; then `vercel env add STRIPE_WEBHOOK_SECRET production`.
+H. **Grant submissions** (WP-11e): read the drafts in `_launch/grants/` and submit them yourself.
 
 Waiting on owner (executor appends here):
 - 2026-11-04 · **npm trusted publisher for `x402-sanctions-guard`** (§7-A): same fields as agentforge-tools, and under *Allowed actions* enable publishing directly (stage-only gives E403 "OIDC permission denied"). Then: `cd ~/dev/x402-sanctions-guard && gh workflow run publish.yml --ref main`
@@ -360,6 +397,17 @@ Waiting on owner (executor appends here):
 
 Items marked **ON HOLD** belong to Bets 2 and 3, which the owner paused on 2026-11-04. Skip them until
 the owner lifts the hold in chat; then remove the marker.
+
+Items marked **DEPRIORITIZED** were moved down at the 2026-12-02 review (0 Guard calls, 0 credit
+packs after four weeks, so more Guard wrappers are not the bottleneck). Skip them like ON HOLD
+items until the owner says otherwise in chat. The WP-11 items below were added at that review
+and come first.
+
+- [ ] WP-11a feedback ask (`feedback` field) in every paid response and MCP result + optional `context` on feedback
+- [ ] WP-11b next-step hints for pollers: gas → `/v1/watch`, ping → `preflight`
+- [ ] WP-11c free API key: `POST /keys`, Bearer auth on MCP/REST, keyed cap 50/day, per-key metrics
+- [ ] WP-11e grant drafts in `_launch/grants/` (Solana agentic security, Base Builder Grant); owner submits (§7-H)
+- [ ] WP-11d flat monthly plan page + cap logic behind a flag (Stripe part waits on §7-G)
 
 - [x] WP-10d `scripts/growthMetrics.ts`: report MCP calls and clients excluding `gas_oracle`-only pollers (health-check bots) on a separate line, so real usage is visible
 
@@ -378,7 +426,7 @@ the owner lifts the hold in chat; then remove the marker.
 - [x] WP-2b `x402-sanctions-guard`: `publish.yml` + tag `v0.1.0`
 - [ ] **ON HOLD (owner, 2026-11-04; skip)** WP-5a `x402-sanctions-guard` 0.2.0 reporting + main `/v1/badge/report` + `/badge/<host>.svg`
 - [ ] **ON HOLD (owner, 2026-11-04; skip)** WP-8a `scripts/weeklyReport.ts` + `/report/<yyyy-ww>` page + `weekly-report.yml` (dev.to optional, §7-E)
-- [ ] WP-3b `agentforge-tools/openclaw` plugin (`before_tool_call`) + `scanToolResult`
+- [ ] **DEPRIORITIZED (owner, 2026-12-02; skip)** WP-3b `agentforge-tools/openclaw` plugin (`before_tool_call`) + `scanToolResult`
 - [x] WP-9a `guardWalletProvider` for AgentKit (shipped in 0.5.0; coinbase/agentkit#1619 still to be updated once 0.5.0 is on npm)
 - [x] WP-9b Claude Code / Cursor `PreToolUse` hook generator + `llms-install.md` section
 - [ ] WP-7a url-check lists (eth-phishing-detect) in preflight/content-scan + monthly refresh
@@ -386,7 +434,7 @@ the owner lifts the hold in chat; then remove the marker.
 - [ ] WP-7c address-poisoning check in preflight (Ethereum first)
 - [ ] **ON HOLD (owner, 2026-11-04; skip)** WP-5b `scripts/badgeOutreach.ts` + first 5 seller PRs (log each)
 - [ ] WP-7d `scripts/postValidation.ts` ERC-8004 validations (no-op until §7-D)
-- [ ] WP-9c ElizaOS guard evaluator
-- [ ] WP-9d Python `agentforge-guard` + PyPI trusted publishing
-- [ ] WP-10b 2026-12-02 review: metrics table in the log, re-rank the remaining items
+- [ ] **DEPRIORITIZED (owner, 2026-12-02; skip)** WP-9c ElizaOS guard evaluator
+- [ ] **DEPRIORITIZED (owner, 2026-12-02; skip)** WP-9d Python `agentforge-guard` + PyPI trusted publishing
+- [x] WP-10b 2026-12-02 review: metrics table in the log, re-rank the remaining items (WP-11 added; WP-3b/9c/9d deprioritized)
 - [ ] WP-10c 2027-01-15 review: apply the kill/pivot rule, write the next plan
