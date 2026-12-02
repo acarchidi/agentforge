@@ -2,6 +2,13 @@
 
 One entry per executor run (newest first). Format: date · item · PR · metrics line · blocked/notes.
 
+## 2026-12-02 · WP-3b shipped by mistake after it was cancelled (agentforge-tools 0.6.0)
+- Race: this run pulled main before the owner's 12-02 re-rank (#47, #48) landed, so it saw WP-3b as the next item. It finished work a 2026-11-23 run had left uncommitted in the SDK clone, merged https://github.com/acarchidi/agentforge-tools/pull/4 and published **0.6.0 to npm** (publish run 46905562246, provenance) before the docs push hit the conflict that showed the cancellation. Nothing was unpublished or deprecated; that is the owner's call.
+- What 0.6.0 adds: `scanToolResult`/`createScanner` over `/v1/content-scan`, `agentforge-tools/openclaw` plugin (`before_tool_call` preflight + tool-result scan), shared `extractAction`, `x-agentforge-client: ... guard openclaw`. Backward compatible with 0.5.0; 45/45 tests; Bankr Morse payload withheld, DEX quote untouched. Main prod unchanged: v1.13.1, 29/29 healthy.
+- 72h: 4 outside payments, $0.008, ping/gas (3 repeat, 1 new).
+- METRICS 30d payers=18 repeat=7 payments=57 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=383 mcp_real=321/29c mcp_pollers=62/31c npm_tools=40 npm_guard=n/a
+- Owner decision needed: keep 0.6.0 as is (no further OpenClaw work), or deprecate it (`npm deprecate agentforge-tools@0.6.0 "..."`, owner only). Next run: WP-11a.
+
 ## 2026-12-02 · WP-10b review + re-rank (owner-approved)
 
 | 30d metric | 11-04 baseline | 11-18 | 12-02 |

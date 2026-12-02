@@ -421,7 +421,7 @@ and come first.
 - [x] WP-2b `x402-sanctions-guard`: `publish.yml` + tag `v0.1.0`
 - [ ] **ON HOLD (owner, 2026-11-04; skip)** WP-5a `x402-sanctions-guard` 0.2.0 reporting + main `/v1/badge/report` + `/badge/<host>.svg`
 - [ ] **ON HOLD (owner, 2026-11-04; skip)** WP-8a `scripts/weeklyReport.ts` + `/report/<yyyy-ww>` page + `weekly-report.yml` (dev.to optional, §7-E)
-- [ ] **CANCELLED (owner, 2026-12-02; never do)** WP-3b `agentforge-tools/openclaw` plugin (`before_tool_call`) + `scanToolResult`
+- [ ] **CANCELLED (owner, 2026-12-02; never do)** WP-3b `agentforge-tools/openclaw` plugin (`before_tool_call`) + `scanToolResult` (shipped anyway in agentforge-tools 0.6.0 on 2026-12-02 by a run that started before the cancellation landed; no further work)
 - [x] WP-9a `guardWalletProvider` for AgentKit (shipped in 0.5.0; coinbase/agentkit#1619 still to be updated once 0.5.0 is on npm)
 - [x] WP-9b Claude Code / Cursor `PreToolUse` hook generator + `llms-install.md` section
 - [ ] WP-7a url-check lists (eth-phishing-detect) in preflight/content-scan + monthly refresh
