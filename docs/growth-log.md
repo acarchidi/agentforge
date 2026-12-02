@@ -2,6 +2,26 @@
 
 One entry per executor run (newest first). Format: date · item · PR · metrics line · blocked/notes.
 
+## 2026-12-02 · WP-10b review + re-rank (owner-approved)
+
+| 30d metric | 11-04 baseline | 11-18 | 12-02 |
+|---|---|---|---|
+| Outside payments | 41 / $0.06 | 62 / $0.101 | 57 / $0.09 |
+| Outside payers (repeat) | 17 (5) | 22 (7) | 18 (7) |
+| Credit packs bought | 0 | 0 | 0 |
+| Guard-origin calls | 0 | 0 | 0 |
+| MCP real usage | n/a | 145 calls / 16 clients | 321 calls / 29 clients |
+| npm agentforge-tools / week | 283 | 142 | 40 |
+
+- Repeat payers are scheduled bots: one wallet pays `/v1/ping` daily at ~00:45 UTC, one pays `/v1/gas` weekly at ~02:10 UTC, four wallets pinged in lockstep 11-01..11-17. Real paid work in 30d: one `preflight`, two `translate`.
+- Real MCP use (excl. gas_oracle pollers), top tools: content_scan 47 calls / 9 clients, preflight 28/5, pool_snapshot 28/4, launch_feed 27/3, signature_check 25/4. One client makes ~94 of the calls on 27 of 30 days; some of this may be the owner's own Claude sessions.
+- Feedback: 9 entries ever, all junk ("1", "test"). The only pointer to `/feedback` was in 500 error bodies.
+- Decision (owner, in chat): add WP-11 (feedback ask in every response, poller hints, free API key, monthly plan, grant drafts) at the top of §8; deprioritize WP-3b, WP-9c, WP-9d. Bets 2/3 stay ON HOLD. WP-7a–7d unchanged, after WP-11.
+- Executor health: every run since 11-18 (11-20, 11-23, 11-25, 11-28, 11-30, 12-02) stopped at a tool-permission prompt during the metrics step, so nothing shipped and nothing was logged. Needs the owner to allow the executor's commands (see review notes).
+- Listings: owner ran keepalive 12-02, 26 endpoints settled; good until ~2027-01-01. Base buyer wallet ~$1.90.
+- METRICS 30d payers=18 repeat=7 payments=57 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=383 mcp_real=321/29c mcp_pollers=62/31c npm_tools=40 npm_guard=n/a
+- Next: WP-11a.
+
 ## 2026-11-18 · WP-10d MCP real usage vs pollers
 - PR https://github.com/acarchidi/agentforge/pull/46 (merged): `splitMcpUsage` in `src/analytics/mcpUsage.ts`; growthMetrics prints real MCP usage and `gas_oracle`-only pollers separately and adds `mcp_real`/`mcp_pollers` to the METRICS line. Of 242 MCP calls in 30d, 97 come from 17 gas_oracle-only pollers; real usage is 145 calls from 16 clients. Prod: 29/29 healthy, v1.13.1 (scripts-only change, no bump).
 - 72h: 7 outside payments, $0.011, all ping/gas from 4 repeat wallets (uptime bots); 0 new payers. Listings ok (soonest lapse 15.7d).
