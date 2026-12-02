@@ -7,7 +7,7 @@ One entry per executor run (newest first). Format: date · item · PR · metrics
 - What 0.6.0 adds: `scanToolResult`/`createScanner` over `/v1/content-scan`, `agentforge-tools/openclaw` plugin (`before_tool_call` preflight + tool-result scan), shared `extractAction`, `x-agentforge-client: ... guard openclaw`. Backward compatible with 0.5.0; 45/45 tests; Bankr Morse payload withheld, DEX quote untouched. Main prod unchanged: v1.13.1, 29/29 healthy.
 - 72h: 4 outside payments, $0.008, ping/gas (3 repeat, 1 new).
 - METRICS 30d payers=18 repeat=7 payments=57 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=383 mcp_real=321/29c mcp_pollers=62/31c npm_tools=40 npm_guard=n/a
-- Owner decision needed: keep 0.6.0 as is (no further OpenClaw work), or deprecate it (`npm deprecate agentforge-tools@0.6.0 "..."`, owner only). Next run: WP-11a.
+- Decision (owner, in chat, 2026-12-02): keep 0.6.0 on npm as is; no further OpenClaw work. Next run: WP-11a.
 
 ## 2026-12-02 · WP-10b review + re-rank (owner-approved)
 
