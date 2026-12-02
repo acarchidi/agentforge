@@ -20,6 +20,7 @@ One entry per executor run (newest first). Format: date · item · PR · metrics
 - Executor health: every run since 11-18 (11-20, 11-23, 11-25, 11-28, 11-30, 12-02) stopped at a tool-permission prompt during the metrics step, so nothing shipped and nothing was logged. Needs the owner to allow the executor's commands (see review notes).
 - Listings: owner ran keepalive 12-02, 26 endpoints settled; good until ~2027-01-01. Base buyer wallet ~$1.90.
 - METRICS 30d payers=18 repeat=7 payments=57 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=383 mcp_real=321/29c mcp_pollers=62/31c npm_tools=40 npm_guard=n/a
+- Same day, owner trimmed it: no $19/month plan (WP-11d and the Stripe owner step removed); free API key cap lowered to 20/day (anonymous stays 10/day); WP-3b (OpenClaw) and WP-9c (ElizaOS) cancelled, not just deprioritized. WP-9d (Python Guard) stays deprioritized.
 - Next: WP-11a.
 
 ## 2026-11-18 · WP-10d MCP real usage vs pollers
