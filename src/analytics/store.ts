@@ -40,6 +40,8 @@ export interface FeedbackEntry {
   endpoint?: string | null;
   message: string;
   contact?: string | null;
+  /** What the caller is building or using AgentForge for. */
+  context?: string | null;
 }
 
 export type Row = Record<string, unknown>;
@@ -120,6 +122,7 @@ const PG_SCHEMA = `
     message TEXT NOT NULL,
     contact TEXT
   );
+  ALTER TABLE feedback ADD COLUMN IF NOT EXISTS context TEXT;
   CREATE TABLE IF NOT EXISTS agentkit_usage (
     endpoint TEXT NOT NULL,
     human_hash TEXT NOT NULL,
@@ -181,8 +184,8 @@ class PostgresStore implements AnalyticsStore {
 
   async insertFeedback(f: FeedbackEntry): Promise<void> {
     await this.init();
-    await this.q(`INSERT INTO feedback (type, endpoint, message, contact) VALUES ($1,$2,$3,$4)`,
-      [f.type, f.endpoint ?? null, f.message, f.contact ?? null]);
+    await this.q(`INSERT INTO feedback (type, endpoint, message, contact, context) VALUES ($1,$2,$3,$4,$5)`,
+      [f.type, f.endpoint ?? null, f.message, f.contact ?? null, f.context ?? null]);
   }
 
   async countToday(kind: EventKind, name: string, clientHash: string): Promise<number> {
@@ -242,7 +245,7 @@ class PostgresStore implements AnalyticsStore {
 
   feedback(limit: number): Promise<Row[]> {
     return this.init().then(() => this.q(
-      `SELECT id, type, endpoint, message, contact, ts AS timestamp FROM feedback ORDER BY id DESC LIMIT $1`, [limit]));
+      `SELECT id, type, endpoint, message, contact, context, ts AS timestamp FROM feedback ORDER BY id DESC LIMIT $1`, [limit]));
   }
 
   async dailySummary(days: number): Promise<DailySummary> {
@@ -364,6 +367,8 @@ class SqliteStore implements AnalyticsStore {
     // Local databases created before client_tag existed: SQLite has no ADD COLUMN IF NOT EXISTS.
     const cols = (getDb().prepare(`PRAGMA table_info(events)`).all() as Array<{ name: string }>).map((c) => c.name);
     if (!cols.includes('client_tag')) getDb().exec(`ALTER TABLE events ADD COLUMN client_tag TEXT`);
+    const fcols = (getDb().prepare(`PRAGMA table_info(feedback)`).all() as Array<{ name: string }>).map((c) => c.name);
+    if (!fcols.includes('context')) getDb().exec(`ALTER TABLE feedback ADD COLUMN context TEXT`);
   }
 
   async insertEvent(e: AnalyticsEvent): Promise<void> {
@@ -377,8 +382,8 @@ class SqliteStore implements AnalyticsStore {
   }
 
   async insertFeedback(f: FeedbackEntry): Promise<void> {
-    getDb().prepare(`INSERT INTO feedback (type, endpoint, message, contact) VALUES (?,?,?,?)`)
-      .run(f.type, f.endpoint ?? null, f.message, f.contact ?? null);
+    getDb().prepare(`INSERT INTO feedback (type, endpoint, message, contact, context) VALUES (?,?,?,?,?)`)
+      .run(f.type, f.endpoint ?? null, f.message, f.contact ?? null, f.context ?? null);
   }
 
   async countToday(kind: EventKind, name: string, clientHash: string): Promise<number> {
@@ -430,7 +435,7 @@ class SqliteStore implements AnalyticsStore {
 
   async feedback(limit: number): Promise<Row[]> {
     return getDb().prepare(
-      `SELECT id, type, endpoint, message, contact, created_at AS timestamp FROM feedback ORDER BY id DESC LIMIT ?`).all(limit) as Row[];
+      `SELECT id, type, endpoint, message, contact, context, created_at AS timestamp FROM feedback ORDER BY id DESC LIMIT ?`).all(limit) as Row[];
   }
 
   async dailySummary(days: number): Promise<DailySummary> {

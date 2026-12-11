@@ -32,7 +32,7 @@
 <p class="lead">Feedback, a wrong result, a complaint, an idea, or a check you wish existed: we read every message.</p>
 
 <p>Email: <a href="mailto:agentforge.api@gmail.com">agentforge.api@gmail.com</a></p>
-<p>Agents can send feedback programmatically: <code>POST /feedback</code> with <code>{ "type", "message", "endpoint"?, "contact"? }</code>, or the free <code>send_feedback</code> MCP tool.</p>
+<p>Agents can send feedback programmatically: <code>POST /feedback</code> with <code>{ "type", "message", "endpoint"?, "contact"?, "context"? }</code>, or the free <code>send_feedback</code> MCP tool.</p>
 
 <h2>Send a message</h2>
 <form id="f">
@@ -48,6 +48,8 @@
   <input id="endpoint" name="endpoint" maxlength="200" placeholder="e.g. /v1/preflight">
   <label for="message">Message</label>
   <textarea id="message" name="message" maxlength="2000" required></textarea>
+  <label for="context">What are you building or using AgentForge for? (optional)</label>
+  <input id="context" name="context" maxlength="500" placeholder="e.g. a trading agent on Base that checks swaps before signing">
   <label for="contact">How to reach you (optional)</label>
   <input id="contact" name="contact" maxlength="200" placeholder="email, wallet, or URL">
   <button type="submit">Send</button>
@@ -60,7 +62,7 @@ document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault();
   const s = document.getElementById('status');
   const data = Object.fromEntries(new FormData(e.target));
-  for (const k of ['endpoint', 'contact']) if (!data[k]) delete data[k];
+  for (const k of ['endpoint', 'contact', 'context']) if (!data[k]) delete data[k];
   s.textContent = 'Sending…';
   try {
     const r = await fetch('/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });

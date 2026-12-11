@@ -145,6 +145,21 @@ describe('MCP daily cap and relatedServices', () => {
     expect(res.isError).toBeUndefined();
     const body = JSON.parse(res.content[0].text);
     expect(Array.isArray(body.relatedServices)).toBe(true);
+    expect(body.feedback).toMatch(/send_feedback/);
+    expect(body.feedback).toMatch(/\/feedback/);
+  });
+
+  it('send_feedback stores the optional context and does not repeat the ask', async () => {
+    const server = createMcpServer({ clientHash: 'feedback-client' });
+    const tool = (server as any)._registeredTools['send_feedback'];
+    const res = await tool.handler({ type: 'general', message: 'works well', context: 'a Base trading agent that preflights swaps' }, {});
+    expect(res.isError).toBeUndefined();
+    const body = JSON.parse(res.content[0].text);
+    expect(body.status).toBe('received');
+    expect(body.feedback).toBeUndefined();
+    const rows = await getStore().feedback(1);
+    expect(rows[0].context).toBe('a Base trading agent that preflights swaps');
+    expect(rows[0].message).toBe('works well');
   });
 });
 

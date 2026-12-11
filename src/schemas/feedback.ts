@@ -5,6 +5,8 @@ export const feedbackInput = z.object({
   endpoint: z.string().optional(),
   message: z.string().min(1).max(2000),
   contact: z.string().max(200).optional(),
+  /** What the caller is building or using AgentForge for (WP-11a). */
+  context: z.string().max(500).optional(),
 });
 
 export type FeedbackInput = z.infer<typeof feedbackInput>;

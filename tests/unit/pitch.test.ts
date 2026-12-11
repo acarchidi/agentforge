@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { withPitch, unpaidBody, mcpInstructions, guardPitch, creditsPitch } from '../../src/discovery/pitch.js';
+import { withPitch, unpaidBody, mcpInstructions, guardPitch, creditsPitch, withFeedbackAsk, FEEDBACK_ASK } from '../../src/discovery/pitch.js';
 import { pingCatalog } from '../../src/discovery/upsell.js';
 import { buildRouteConfig } from '../../src/middleware/x402.js';
 
@@ -43,5 +43,23 @@ describe('pitch: what every agent touching AgentForge learns', () => {
     expect(text).toMatch(/preflight/);
     expect(text).toMatch(/content_scan/);
     expect(text).toMatch(/agentforge-tools/);
+  });
+});
+
+describe('feedback ask (WP-11a)', () => {
+  it('is one string naming POST /feedback, send_feedback and context', () => {
+    expect(typeof FEEDBACK_ASK).toBe('string');
+    expect(FEEDBACK_ASK).not.toMatch(/\n/);
+    expect(FEEDBACK_ASK).toMatch(/POST https?:\/\/\S+\/feedback/);
+    expect(FEEDBACK_ASK).toMatch(/send_feedback/);
+    expect(FEEDBACK_ASK).toMatch(/context/);
+  });
+
+  it('adds the field to objects only and never overwrites an existing one', () => {
+    expect(withFeedbackAsk({ verdict: 'proceed' })).toEqual({ verdict: 'proceed', feedback: FEEDBACK_ASK });
+    expect(withFeedbackAsk({ feedback: 'mine' })).toEqual({ feedback: 'mine' });
+    expect(withFeedbackAsk([1, 2])).toEqual([1, 2]);
+    expect(withFeedbackAsk(null)).toBeNull();
+    expect(withFeedbackAsk('x')).toBe('x');
   });
 });
