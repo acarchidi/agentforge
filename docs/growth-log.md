@@ -2,6 +2,13 @@
 
 One entry per executor run (newest first). Format: date · item · PR · metrics line · blocked/notes.
 
+## 2026-12-11 · WP-11a feedback ask + feedback `context` (v1.14.0)
+- PR https://github.com/acarchidi/agentforge/pull/49 (merged): every successful paid response (all `handlePaid` routes incl. ping/gas, plus `/v1/credits/buy`) and every MCP tool result except `send_feedback` carries a one-line `feedback` field naming POST /feedback and `send_feedback`. Optional `context` (≤500 chars) on POST /feedback, `send_feedback`, /contact and OpenAPI; new `feedback.context` column; `feedbackReport.ts` prints it. 764 tests pass.
+- Prod: /catalog v1.14.0, /health/paid 29/29 healthy. MCP `registry_lookup` shows the `feedback` field; a `send_feedback` with `context` round-tripped into `feedbackReport.ts` (entry marked "executor acceptance, ignore"). The paid-response half is covered by the integration test (GET /v1/ping through `handlePaid`) but was not exercised on prod, since the executor never pays; the next outside ping/gas will carry it.
+- 72h: 8 outside payments, $0.020 (4 repeat, 0 new). New: wallet 0xeda6…d776 has paid 7 times across 6 endpoints since 12-02 (sentiment, lending/health, gas, tx-simulate): the first repeat payer that is not a single-endpoint poller. Listings ok (soonest lapse 21d).
+- METRICS 30d payers=14 repeat=6 payments=45 usd=0.075 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=422 mcp_real=362/36c mcp_pollers=60/25c npm_tools=122 npm_guard=n/a
+- Runs between 12-02 and today logged nothing (likely the permission-prompt stall noted at the 12-02 review). Next: WP-11b.
+
 ## 2026-12-02 · WP-3b shipped by mistake after it was cancelled (agentforge-tools 0.6.0)
 - Race: this run pulled main before the owner's 12-02 re-rank (#47, #48) landed, so it saw WP-3b as the next item. It finished work a 2026-11-23 run had left uncommitted in the SDK clone, merged https://github.com/acarchidi/agentforge-tools/pull/4 and published **0.6.0 to npm** (publish run 46905562246, provenance) before the docs push hit the conflict that showed the cancellation. Nothing was unpublished or deprecated; that is the owner's call.
 - What 0.6.0 adds: `scanToolResult`/`createScanner` over `/v1/content-scan`, `agentforge-tools/openclaw` plugin (`before_tool_call` preflight + tool-result scan), shared `extractAction`, `x-agentforge-client: ... guard openclaw`. Backward compatible with 0.5.0; 45/45 tests; Bankr Morse payload withheld, DEX quote untouched. Main prod unchanged: v1.13.1, 29/29 healthy.
