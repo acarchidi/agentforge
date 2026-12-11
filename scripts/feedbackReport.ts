@@ -19,11 +19,11 @@ if (!url) {
 const hours = Number(process.argv[2] ?? 24);
 const sql = neon(url);
 const rows = await sql`
-  SELECT ts, type, endpoint, message, contact FROM feedback
+  SELECT ts, type, endpoint, message, contact, context FROM feedback
   WHERE ts > now() - (${hours} || ' hours')::interval ORDER BY ts`;
 if (rows.length === 0) {
   console.log(`NO_FEEDBACK (last ${hours}h)`);
 } else {
   console.log(`FEEDBACK ${rows.length} (last ${hours}h)`);
-  for (const r of rows) console.log(JSON.stringify({ ts: r.ts, type: r.type, endpoint: r.endpoint, contact: r.contact, message: r.message }));
+  for (const r of rows) console.log(JSON.stringify({ ts: r.ts, type: r.type, endpoint: r.endpoint, contact: r.contact, context: r.context, message: r.message }));
 }

@@ -69,7 +69,7 @@ describe('Free Endpoints', () => {
     expect(res.body.services).toBeInstanceOf(Array);
     expect(res.body.services.length).toBe(29);
     expect(res.body.payment.protocol).toBe('x402');
-    expect(res.body.version).toBe('1.13.1');
+    expect(res.body.version).toBe('1.14.0');
   });
 
   it('GET /catalog services have endpoint and price', async () => {
@@ -107,6 +107,19 @@ describe('Free Endpoints', () => {
 });
 
 describe('Feedback Endpoint', () => {
+  it('POST /feedback accepts an optional context (max 500 chars)', async () => {
+    const ok = await request(app).post('/feedback').send({ type: 'general', message: 'hi', context: 'a wallet agent on Base' });
+    expect(ok.status).toBe(200);
+    const tooLong = await request(app).post('/feedback').send({ type: 'general', message: 'hi', context: 'a'.repeat(501) });
+    expect(tooLong.status).toBe(400);
+  });
+
+  it('a successful paid response carries the feedback ask', async () => {
+    const res = await request(app).get('/v1/ping');
+    expect(res.status).toBe(200);
+    expect(res.body.feedback).toMatch(/send_feedback/);
+  });
+
   it('POST /feedback accepts valid feedback', async () => {
     const res = await request(app).post('/feedback').send({
       type: 'feature_request',
@@ -311,7 +324,7 @@ describe('Discovery Layer', () => {
     expect(res.status).toBe(200);
     expect(res.body.openapi).toBe('3.1.0');
     expect(res.body.info.title).toBe('AgentForge API');
-    expect(res.body.info.version).toBe('1.13.1');
+    expect(res.body.info.version).toBe('1.14.0');
     const paths = Object.keys(res.body.paths);
     // Must contain all current service paths
     expect(paths).toContain('/v1/token-intel');
@@ -382,7 +395,7 @@ describe('Discovery Layer', () => {
     const res = await request(app).get('/about');
     expect(res.status).toBe(200);
     expect(res.body.name).toBe('AgentForge');
-    expect(res.body.version).toBe('1.13.1');
+    expect(res.body.version).toBe('1.14.0');
     expect(res.body.services).toBeDefined();
     // Current services
     expect(res.body.services.token_intelligence).toBeDefined();
@@ -422,7 +435,7 @@ describe('Discovery Layer', () => {
     const res = await request(app).get('/.well-known/agent.json');
     expect(res.status).toBe(200);
     expect(res.body.name).toBe('AgentForge');
-    expect(res.body.version).toBe('1.13.1');
+    expect(res.body.version).toBe('1.14.0');
     expect(res.body.description).toBeDefined();
     expect(res.body.provider).toBeDefined();
     expect(res.body.provider.organization).toBe('AgentForge');

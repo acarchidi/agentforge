@@ -1,6 +1,6 @@
 {
   "name": "agentforge",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "description": "DeFi Safety Layer for AI agents — production-grade safety checks monetized via x402",
   "type": "module",
   "scripts": {

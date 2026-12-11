@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { withPitch } from '../discovery/pitch.js';
+import { withFeedbackAsk, withPitch } from '../discovery/pitch.js';
 import { z } from 'zod';
 import { getTokenIntelWithCost } from '../services/tokenIntel.js';
 import { tokenResearchWithCost } from '../services/tokenResearch.js';
@@ -101,7 +101,7 @@ async function handlePaid(
       amountUsd: viaAgentkitTrial ? 0 : priceFor(endpoint, input),
       estimatedCostUsd: result.estimatedCostUsd,
     });
-    res.json(withPitch(endpoint, result.output, { paidWithCredits: credit?.scheme === 'credits' }));
+    res.json(withFeedbackAsk(withPitch(endpoint, result.output, { paidWithCredits: credit?.scheme === 'credits' })));
   } catch (error) {
     const latencyMs = Date.now() - startTime;
     const errorClass = classifyError(error);
@@ -190,7 +190,7 @@ paidRouter.post('/v1/credits/buy', async (req: Request, res: Response) => {
     amountUsd: priceUsd,
     estimatedCostUsd: 0,
   });
-  res.json({
+  res.json(withFeedbackAsk({
     status: 'credited_on_settlement',
     wallet,
     pack: packId,
@@ -201,7 +201,7 @@ paidRouter.post('/v1/credits/buy', async (req: Request, res: Response) => {
     referral: `Share ${PUBLIC_BASE_URL}/v1/credits/buy?pack=5&ref=${wallet}: you earn 10% of every pack the wallets you refer buy, as credit; they get 5% extra.`,
     balanceUrl: `${PUBLIC_BASE_URL}/credits/balance?wallet=${wallet}`,
     howToSpend: `Sign each request and send it in the X-AgentForge-Credit header: ${PUBLIC_BASE_URL}/SKILL.md#prepaid-credits`,
-  });
+  }));
 });
 
 paidRouter.post('/v1/watch', createHandler('/v1/watch', createWatchWithCost));
