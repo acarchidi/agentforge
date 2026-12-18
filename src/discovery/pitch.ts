@@ -16,6 +16,9 @@ import { ENDPOINT_PRICES, PRICING_RULES, PUBLIC_BASE_URL, formatUsd } from '../p
 import type { RelatedService } from '../schemas/shared.js';
 
 export const SDK_PACKAGE = 'agentforge-tools';
+
+/** Free MCP calls per capped tool, per client, per day (env `MCP_DAILY_CAP`). */
+export const MCP_DAILY_CAP = Math.max(1, Number(process.env.MCP_DAILY_CAP) || 10);
 export const GUARD_DOCS = 'https://github.com/acarchidi/agentforge-tools#guard-refuse-to-sign-what-preflight-calls-avoid';
 
 function priceOf(endpoint: string): string {

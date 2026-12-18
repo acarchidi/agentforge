@@ -63,3 +63,42 @@ describe('feedback ask (WP-11a)', () => {
     expect(withFeedbackAsk('x')).toBe('x');
   });
 });
+
+describe('poller hints (WP-11b)', () => {
+  it('gas responses lead with /v1/watch instead of polling, with a valid watch body', async () => {
+    const { gasRelatedServices, gasPollerHint } = await import('../../src/discovery/upsell.js');
+    const { watchCreateInput } = await import('../../src/schemas/watch.js');
+    for (const chain of ['ethereum', 'base', 'optimism', 'avalanche']) {
+      const [first] = gasRelatedServices(chain);
+      expect(first.endpoint).toBe('/v1/watch');
+      expect(first.description).toBe(gasPollerHint());
+      const body = { ...first.suggestedInput, target: '0x' + '1'.repeat(40) };
+      expect(() => watchCreateInput.parse(body), chain).not.toThrow();
+    }
+    const hint = gasPollerHint();
+    expect(hint).not.toMatch(/\n/);
+    expect(hint).toMatch(/Polling/);
+    expect(hint).toMatch(/POST https?:\/\/\S+\/v1\/watch/);
+    expect(hint).toMatch(/webhook/);
+  });
+
+  it('MCP gas_oracle results carry the watch hint', async () => {
+    const { gasRelatedServices, gasPollerHint } = await import('../../src/discovery/upsell.js');
+    const { relatedServicesFor } = await import('../../src/mcp/server.js');
+    const related = relatedServicesFor('gas_oracle', { relatedServices: gasRelatedServices('base') });
+    const watch = related.find((r) => r.endpoint.endsWith('/v1/watch'));
+    expect(watch?.description).toBe(gasPollerHint());
+  });
+
+  it('ping suggests preflight on the free MCP tier', async () => {
+    const { pingCatalog, pingPollerHint } = await import('../../src/discovery/upsell.js');
+    const { MCP_DAILY_CAP } = await import('../../src/mcp/server.js');
+    const hint = pingPollerHint();
+    expect(pingCatalog().nextStep).toBe(hint);
+    expect(hint).not.toMatch(/\n/);
+    expect(hint).toMatch(/preflight/);
+    expect(hint).toMatch(/https?:\/\/\S+\/mcp/);
+    expect(hint).toContain(`${MCP_DAILY_CAP} calls per day`);
+    expect(hint).toMatch(/\/v1\/preflight at \$/);
+  });
+});
