@@ -17,7 +17,7 @@
  * request after the first on a warm serverless instance.
  */
 
-import { creditsPitch, guardPitch, mcpInstructions, withFeedbackAsk } from '../discovery/pitch.js';
+import { MCP_DAILY_CAP, creditsPitch, guardPitch, mcpInstructions, withFeedbackAsk } from '../discovery/pitch.js';
 import { McpServer, type ToolCallback } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ZodRawShape } from 'zod';
 import { z } from 'zod';
@@ -56,7 +56,7 @@ import { LENDING_CHAINS } from '../schemas/lendingHealth.js';
 import { getStore } from '../analytics/store.js';
 import { ENDPOINT_PRICES, PRICING_RULES, TOOL_TO_ENDPOINT, PUBLIC_BASE_URL, formatUsd } from '../pricing.js';
 
-export const MCP_SERVER_VERSION = '1.14.0';
+export const MCP_SERVER_VERSION = '1.14.1';
 
 /** Tools that stay unlimited over MCP: free lookups and cheap, LLM-free data reads. */
 export const UNCAPPED_TOOLS = new Set(['registry_lookup', 'solana_program_lookup', 'gas_oracle', 'pool_snapshot']);
@@ -68,7 +68,7 @@ export const UNCAPPED_TOOLS = new Set(['registry_lookup', 'solana_program_lookup
  */
 export const CAPPED_TOOLS = new Set(Object.keys(TOOL_TO_ENDPOINT).filter((t) => !UNCAPPED_TOOLS.has(t)));
 
-export const MCP_DAILY_CAP = Math.max(1, Number(process.env.MCP_DAILY_CAP) || 10);
+export { MCP_DAILY_CAP };
 
 export interface McpRequestContext {
   /** Salted hash of the MCP session id, or of IP + user-agent when the client is stateless. */

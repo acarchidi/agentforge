@@ -10,7 +10,7 @@
 
 import { ENDPOINT_PRICES, PRICING_RULES, PUBLIC_BASE_URL, formatUsd } from '../pricing.js';
 import type { RelatedService } from '../schemas/shared.js';
-import { creditsPitch, guardPitch } from './pitch.js';
+import { MCP_DAILY_CAP, creditsPitch, guardPitch } from './pitch.js';
 
 interface FeaturedService {
   endpoint: string;
@@ -94,11 +94,25 @@ const FEATURED: FeaturedService[] = [
 ];
 
 /**
+ * Next-step hints for the scheduled pollers (WP-11b). Our repeat payers are
+ * bots that pay /v1/gas or /v1/ping on a timer; these name the service that
+ * replaces the polling. Static strings only: no I/O, no LLM.
+ */
+export function gasPollerHint(): string {
+  return `Polling gas on a schedule? If you are waiting for something to change, let it come to you: POST ${PUBLIC_BASE_URL}/v1/watch sends a signed webhook when a contract's owner/proxy/pause changes, a token's rug score crosses your threshold, or an Aave health factor drops (checked every 30 min or daily), prepaid once per watch instead of per poll.`;
+}
+
+export function pingPollerHint(): string {
+  return `Pinging on a schedule? Put the check where it protects you: call preflight before each on-chain action your agent takes (send, swap, approval, signature, x402 payment) for one proceed/caution/avoid verdict. Free over MCP, no wallet: ${PUBLIC_BASE_URL}/mcp, tool preflight, ${MCP_DAILY_CAP} calls per day per client; then POST ${PUBLIC_BASE_URL}/v1/preflight at ${priceOf('/v1/preflight')}.`;
+}
+
+/**
  * Catalog block for the /v1/ping response: every first-time payer lands there,
  * so the pong carries the menu. Static strings only — no LLM, no I/O.
  */
 export function pingCatalog(): Record<string, unknown> {
   return {
+    nextStep: pingPollerHint(),
     hint: 'Payment verified — your x402 setup works against every endpoint below. Prices are per call, USDC on Base or Solana, no signup. High volume? Prepay with POST /v1/credits/buy (up to 20% bonus) and sign requests instead of paying per call.',
     featured: FEATURED.map((s) => ({
       endpoint: `${s.method} ${PUBLIC_BASE_URL}${s.endpoint}`,
@@ -120,6 +134,11 @@ export function pingCatalog(): Record<string, unknown> {
 export function gasRelatedServices(chain: string): RelatedService[] {
   const evm = ['ethereum', 'base', 'polygon', 'arbitrum'].includes(chain);
   return [
+    {
+      endpoint: '/v1/watch',
+      description: gasPollerHint(),
+      suggestedInput: { type: 'token-risk', chain, target: '0x…token', webhookUrl: 'https://your-agent.example/alerts', days: 30, params: { threshold: 50 } },
+    },
     ...(evm
       ? [{
           endpoint: '/v1/trade-check',
