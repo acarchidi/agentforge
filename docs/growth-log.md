@@ -2,6 +2,13 @@
 
 One entry per executor run (newest first). Format: date · item · PR · metrics line · blocked/notes.
 
+## 2026-12-18 · WP-11b next-step hints for pollers (v1.14.1)
+- PR https://github.com/acarchidi/agentforge/pull/50 (merged): `/v1/gas` and MCP `gas_oracle` lead `relatedServices` with `/v1/watch` (signed webhook instead of polling, valid watch body as `suggestedInput`); `/v1/ping` gains a `nextStep` pointing at `preflight` on the free MCP tier (quotes the real cap and price). Static strings in `src/discovery/upsell.ts`; `MCP_DAILY_CAP` moved to `pitch.ts` (re-exported from the MCP server). 767 tests pass.
+- Prod: /catalog v1.14.1, /health/paid 29/29 healthy. A production MCP `gas_oracle` call shows the watch hint. The paid `/v1/ping` `nextStep` is covered by tests, not exercised on prod (the executor never pays); the daily ping bot will receive it.
+- 72h: 4 outside payments, $0.013 (3 repeat, 0 new): gas bot 0xa19f…accc, ping bot 0xb614…1410 (×2), and 0xeda6…d776 paid `/v1/summarize` (now 10 payments over 9 endpoints since 12-02). Listings ok (soonest lapse 14d, ~01-01).
+- METRICS 30d payers=13 repeat=5 payments=45 usd=0.088 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=450 mcp_real=383/37c mcp_pollers=67/26c npm_tools=108 npm_guard=n/a
+- Next: WP-11c free API key.
+
 ## 2026-12-11 · WP-11a feedback ask + feedback `context` (v1.14.0)
 - PR https://github.com/acarchidi/agentforge/pull/49 (merged): every successful paid response (all `handlePaid` routes incl. ping/gas, plus `/v1/credits/buy`) and every MCP tool result except `send_feedback` carries a one-line `feedback` field naming POST /feedback and `send_feedback`. Optional `context` (≤500 chars) on POST /feedback, `send_feedback`, /contact and OpenAPI; new `feedback.context` column; `feedbackReport.ts` prints it. 764 tests pass.
 - Prod: /catalog v1.14.0, /health/paid 29/29 healthy. MCP `registry_lookup` shows the `feedback` field; a `send_feedback` with `context` round-tripped into `feedbackReport.ts` (entry marked "executor acceptance, ignore"). The paid-response half is covered by the integration test (GET /v1/ping through `handlePaid`) but was not exercised on prod, since the executor never pays; the next outside ping/gas will carry it.

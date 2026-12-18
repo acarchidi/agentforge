@@ -400,7 +400,7 @@ items until the owner says otherwise in chat. The WP-11 items below were added a
 and come first.
 
 - [x] WP-11a feedback ask (`feedback` field) in every paid response and MCP result + optional `context` on feedback
-- [ ] WP-11b next-step hints for pollers: gas → `/v1/watch`, ping → `preflight`
+- [x] WP-11b next-step hints for pollers: gas → `/v1/watch`, ping → `preflight`
 - [ ] WP-11c free API key: `POST /keys`, Bearer auth on MCP/REST, keyed cap 20/day, per-key metrics
 - [ ] WP-11e grant drafts in `_launch/grants/` (Solana agentic security, Base Builder Grant); owner submits (§7-G)
 
