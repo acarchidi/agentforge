@@ -9,6 +9,8 @@ One entry per executor run (newest first). Format: date · item · PR · metrics
 - "Proceed" now needs evidence. Signature check: permits to unknown contracts, large transfers to unknown wallets and marketplace orders are at least caution; dust-price orders are avoid. Token checks: unverified source, no contract, thin or missing liquidity, or a no-sells pattern no longer pass. Simulation: EIP-7702 delegation and ERC-1155 batches are read. Not covered: whether a token can be sold after buying.
 - Free MCP cap is keyed on the network address only (a made-up session id used to reset it). Agents sharing one IP now share the cap. `HEAVY_FREE_USER` lines in `dailyPayments.ts` / `growthMetrics.ts` report clients far past the cap.
 - `preflight` accepts `signer`; the MCP examples for `address_check`, `tx_simulate` and `signature_check` are valid and tested.
+- PR https://github.com/acarchidi/agentforge/pull/51 (merged). Prod: /catalog v1.15.0, /health/paid 29/29 healthy; live scan, signature check and the free-cap fix verified (different session ids and faked IP headers count as one client).
+- vercel/ai#24464: updated entry is ready (rebased, API-key fields dropped, shorter description) but not pushed; waiting on the owner's OK about the commit email.
 - METRICS 30d payers=12 repeat=5 payments=43 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=434 mcp_real=365/35c mcp_pollers=69/23c npm_tools=78 npm_guard=n/a
 
 ## 2026-12-18 · WP-11b next-step hints for pollers (v1.14.1)
