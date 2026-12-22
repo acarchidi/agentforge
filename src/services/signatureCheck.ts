@@ -44,6 +44,11 @@ const USDC: Record<string, string> = {
 };
 const PERMIT2 = '0x000000000022d473030f116ddee9f6b43ac78ba3';
 const UNLIMITED = 2n ** 159n; // ≥ half of uint160 (Permit2's max) counts as unlimited; uint256 maxes are far above
+/** A transfer authorization above this, to someone we cannot identify, needs a second look. */
+const UNKNOWN_RECIPIENT_USD = 25;
+/** Payment tokens with a price we know well enough to spot a giveaway: native/WETH in ETH, stablecoins in USD. */
+const DUST = { native: 10n ** 14n, usdc: 1_000_000n };
+const ZERO = '0x0000000000000000000000000000000000000000';
 const LONG_SECONDS = 30 * 24 * 3600;
 
 const lc = (s: unknown) => String(s ?? '').toLowerCase();
@@ -161,7 +166,18 @@ export function analyzeTypedData(
     owner = lc(m.offerer);
     const offer = m.offer as Array<Record<string, unknown>>;
     const consideration = (m.consideration ?? []) as Array<Record<string, unknown>>;
-    const toOfferer = consideration.filter((c) => lc(c.recipient) === owner && (big(c.startAmount) ?? 0n) > 0n);
+    // Dutch orders move from startAmount to endAmount, so the signer is only sure of the lower one.
+    const floor = (c: Record<string, unknown>) => {
+      const a = big(c.startAmount) ?? 0n;
+      const b = big(c.endAmount) ?? a;
+      return a < b ? a : b;
+    };
+    const toOfferer = consideration.filter((c) => lc(c.recipient) === owner && floor(c) > 0n);
+    const isDust = (c: Record<string, unknown>) => {
+      const token = lc(c.token);
+      if (Number(c.itemType ?? 1) === 0 || token === ZERO) return floor(c) < DUST.native;
+      return token === realUsdc && floor(c) < DUST.usdc;
+    };
     for (const c of consideration) {
       if (lc(c.recipient) !== owner) parties.push({ address: lc(c.recipient), role: 'order recipient' });
     }
@@ -171,6 +187,12 @@ export function analyzeTypedData(
     if (offer.length > 0 && toOfferer.length === 0) {
       reasons.push('Marketplace order gives away your assets and pays you nothing in return — classic signature drainer');
       avoid = true;
+    } else if (offer.length > 0 && toOfferer.every(isDust)) {
+      reasons.push('Marketplace order sells your assets for almost nothing — classic signature drainer');
+      avoid = true;
+    } else if (offer.length > 0) {
+      reasons.push('Marketplace order: the price is not checked against the market. Confirm the amount you receive before signing');
+      caution = true;
     }
     expiry(big(m.endTime), 'The order');
   } else if (/^(Transfer|Receive)WithAuthorization$/.test(pt)) {
@@ -212,7 +234,7 @@ export function analyzeTypedData(
       case 'permit2-transfer':
         return g ? `Lets ${who(g.to)} transfer ${amt(g)} ${tok(g)} out of this wallet once.` : 'Authorizes a Permit2 transfer.';
       case 'seaport-order':
-        return `Lists ${grants.length} asset(s) for sale; you receive ${avoid ? 'nothing' : 'the consideration items addressed to you'}.`;
+        return `Lists ${grants.length} asset(s) for sale; you receive ${avoid ? 'little or nothing' : 'the consideration items addressed to you'}.`;
       case 'transfer-authorization':
         return g ? `Sends ${amt(g)} ${tok(g)} to ${who(g.to)} when submitted.` : 'Authorizes a token transfer.';
       default:
@@ -223,21 +245,26 @@ export function analyzeTypedData(
   return { kind, chain, grants, parties, reasons, avoid, caution, owner, summary };
 }
 
-async function tokenMeta(chain: EvmChain, tokens: string[]): Promise<Map<string, { symbol?: string; decimals?: number }>> {
-  const out = new Map<string, { symbol?: string; decimals?: number }>();
+interface TokenMeta { symbol?: string; decimals?: number; totalSupply?: bigint }
+
+async function tokenMeta(chain: EvmChain, tokens: string[]): Promise<Map<string, TokenMeta>> {
+  const out = new Map<string, TokenMeta>();
   const list = [...new Set(tokens.filter((t) => /^0x[a-f0-9]{40}$/.test(t)))];
   if (!list.length) return out;
   const res = await rpcBatch(chain, list.flatMap((t) => [
     { method: 'eth_call', params: [{ to: t, data: encodeFunctionData({ abi: erc20Abi, functionName: 'symbol' }) }, 'latest'] },
     { method: 'eth_call', params: [{ to: t, data: encodeFunctionData({ abi: erc20Abi, functionName: 'decimals' }) }, 'latest'] },
+    { method: 'eth_call', params: [{ to: t, data: encodeFunctionData({ abi: erc20Abi, functionName: 'totalSupply' }) }, 'latest'] },
   ])).catch(() => [] as unknown[]);
   const safe = <T,>(f: () => T) => { try { return f(); } catch { return undefined; } };
   list.forEach((t, i) => {
-    const s = res[i * 2] as string | null | undefined;
-    const dd = res[i * 2 + 1] as string | null | undefined;
+    const s = res[i * 3] as string | null | undefined;
+    const dd = res[i * 3 + 1] as string | null | undefined;
+    const ts = res[i * 3 + 2] as string | null | undefined;
     out.set(t, {
       symbol: s && s !== '0x' ? safe(() => decodeFunctionResult({ abi: erc20Abi, functionName: 'symbol', data: s as `0x${string}` })) : undefined,
       decimals: dd && dd !== '0x' ? safe(() => Number(decodeFunctionResult({ abi: erc20Abi, functionName: 'decimals', data: dd as `0x${string}` }))) : undefined,
+      totalSupply: ts && ts !== '0x' ? safe(() => decodeFunctionResult({ abi: erc20Abi, functionName: 'totalSupply', data: ts as `0x${string}` })) : undefined,
     });
   });
   return out;
@@ -248,7 +275,7 @@ function worst(a: Verdict, b: Verdict): Verdict {
   return rank[a] >= rank[b] ? a : b;
 }
 
-async function checkTypedData(raw: unknown, signer: string | undefined, chain: EvmChain | undefined) {
+async function checkTypedData(raw: unknown, signer: string | undefined, chain: EvmChain | undefined, expectedMaxUsd?: number) {
   const td = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const a = analyzeTypedData(td as Parameters<typeof analyzeTypedData>[0], { chain, signer });
 
@@ -267,6 +294,11 @@ async function checkTypedData(raw: unknown, signer: string | undefined, chain: E
     const m = meta.get(g.token);
     g.symbol = m?.symbol;
     g.toLabel = labels.get(g.to);
+    // An allowance of the whole supply or more is unlimited in all but name.
+    if (!g.unlimited && a.kind !== 'seaport-order' && g.amount && m?.totalSupply && BigInt(g.amount) >= m.totalSupply) {
+      g.unlimited = true;
+      if (a.kind !== 'transfer-authorization') a.reasons.push(`Grants more than the token's entire supply to ${short(g.to)}: effectively unlimited`);
+    }
     if (g.amount && m?.decimals !== undefined && !g.unlimited) g.amountFormatted = formatUnits(BigInt(g.amount), m.decimals);
   }
 
@@ -286,9 +318,29 @@ async function checkTypedData(raw: unknown, signer: string | undefined, chain: E
       if (c?.isContract === false) {
         reasons.push(`Grants token permissions to a plain wallet (${g.to}), not a contract — the common signature-drainer pattern`);
         verdict = 'avoid';
-      } else if (g.unlimited && !g.toLabel) {
+      } else if (!g.toLabel) {
+        reasons.push(`${short(g.to)} is not a contract we recognize; confirm it belongs to the app you are using`);
         verdict = worst(verdict, 'caution');
       }
+    }
+  }
+  if (a.kind === 'transfer-authorization') {
+    const g = a.grants[0];
+    const isUsdc = g?.token === USDC[caip(a.chain)];
+    const usd = isUsdc && g.amount ? Number(g.amount) / 1e6 : null;
+    if (g && !g.toLabel && (usd === null || usd > UNKNOWN_RECIPIENT_USD)) {
+      reasons.push(`Sends ${usd === null ? 'tokens' : `$${usd.toLocaleString('en-US')}`} to ${short(g.to)}, which we cannot identify; confirm the recipient and the amount`);
+      verdict = worst(verdict, 'caution');
+    }
+    if (usd !== null && expectedMaxUsd !== undefined && usd > expectedMaxUsd) {
+      reasons.push(`Sends $${usd} — above your expected maximum of $${expectedMaxUsd}`);
+      verdict = 'avoid';
+    }
+  }
+  for (const c of counterparties) {
+    if (c.verdict === 'caution') {
+      reasons.push(`${c.role} ${c.address} needs caution (new or high-risk address)`);
+      verdict = worst(verdict, 'caution');
     }
   }
   if (verdict === 'proceed') reasons.push('No risky permissions, flagged counterparties, or impersonation found');
@@ -359,7 +411,7 @@ export async function signatureCheckWithCost(
 ): Promise<{ output: SignatureCheckOutput; estimatedCostUsd: number }> {
   const v = signatureCheckInput.parse(input);
   const r = v.typedData
-    ? await checkTypedData(v.typedData, v.signer, v.chain)
+    ? await checkTypedData(v.typedData, v.signer, v.chain, v.expectedMaxUsd)
     : await checkPayment(v.paymentRequired as { accepts: Array<Record<string, unknown>> }, v.signer, v.expectedMaxUsd);
 
   const spender = r.grants.find((g) => /^0x[a-f0-9]{40}$/.test(g.to))?.to;

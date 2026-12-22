@@ -67,7 +67,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'content-scan',
     name: 'Prompt-Injection Content Scan',
-    description: 'Scan untrusted text before feeding it to your LLM: tool results, web pages, emails, token metadata. Catches instruction overrides, fund-movement directives, payloads hidden in base64, Morse, zero-width or tag characters and homoglyphs, leaked private keys and seed phrases, embedded addresses on sanctions or scam lists, and lookalike domains. Deterministic rules, no LLM. Verdict clean/suspicious/malicious.',
+    description: 'Scan untrusted text before feeding it to your LLM: tool results, web pages, emails, token metadata. Catches instruction overrides, fund-movement directives, payloads hidden in base64, Morse, zero-width or tag characters and homoglyphs, leaked private keys and seed phrases, embedded addresses on sanctions or scam lists, and lookalike domains. Fixed rules plus an AI second opinion (Anthropic Claude; keys and seed phrases are masked first). Verdict clean/suspicious/malicious.',
     tags: ['security', 'prompt-injection', 'agent-safety', 'tool-results', 'hidden-text', 'seed-phrase', 'phishing'],
     examples: [
       'Is this web page trying to hijack my agent?',
@@ -439,7 +439,7 @@ export function generateAgentCard(baseUrl: string): Record<string, unknown> {
     description:
       'One preflight call before any on-chain action (send, swap, approval, signature, x402 payment) with a proceed/caution/avoid verdict, and a prompt-injection scan for untrusted text before you act on it. Check a token before you buy it, catch new launches the minute they list (already risk-scored), screen every counterparty against sanctions and scam lists before you send, simulate a transaction before you sign it, check any signature request for phishing, check how close a loan is to liquidation, rug-check a whole watchlist in one call, document a contract before calling it, decode a transaction. Pay-per-call tools for autonomous agents trading or operating on EVM chains and Solana, plus NLP utilities (sentiment, summarize, translate). x402 protocol, USDC on Base or Solana — no API keys, no accounts, no subscriptions; batch endpoints are priced per item, and every response suggests the logical next call with a ready-to-send input. To make the preflight automatic, the agentforge-tools SDK (Guard) wraps the wallet so every signature is checked and avoid is refused; prepaid credits with auto top-up and a 10% referral share for integrators.',
     url: baseUrl,
-    version: '1.14.1',
+    version: '1.15.0',
 
     provider: {
       organization: 'AgentForge',

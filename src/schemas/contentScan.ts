@@ -29,7 +29,7 @@ export const contentScanSeverity = z.enum(['low', 'medium', 'high']);
 export const contentScanVerdict = z.enum(['clean', 'suspicious', 'malicious']);
 
 export const contentScanFinding = z.object({
-  /** Rule id, e.g. instruction_override, fund_movement_directive, encoded_payload, secret_like. */
+  /** Rule id, e.g. instruction_override, fund_movement_directive, encoded_payload, secret_like, model_review. */
   rule: z.string(),
   severity: contentScanSeverity,
   /** Up to 120 chars of the matched text; secrets are masked to their first 4 chars. */
@@ -52,11 +52,13 @@ export const contentScanResult = z.object({
   findings: z.array(contentScanFinding),
   addresses: z.array(contentScanAddress),
   urls: z.array(z.string()),
-  /** True when a private-key, Solana secret-key, or seed-phrase shaped string was found. */
+  /** True when a labelled private key, Solana secret key, or seed phrase was found. A bare 64-hex string is reported as a low finding only. */
   secretsDetected: z.boolean(),
 });
 
 export const contentScanOutput = contentScanResult.extend({
+  /** 'completed' = rules plus a model second opinion; 'unavailable' = the verdict rests on the rules alone. */
+  modelReview: z.enum(['completed', 'unavailable']),
   /** 4 KB chunks billed. */
   chunks: z.number().int().min(1),
   pricing: z.object({ chunksCharged: z.number().int(), perChunk: z.string(), total: z.string() }),

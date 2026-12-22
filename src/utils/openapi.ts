@@ -66,7 +66,7 @@ export function generateOpenApiSpec(): object {
     openapi: '3.1.0',
     info: {
       title: 'AgentForge API',
-      version: '1.14.1',
+      version: '1.15.0',
       description:
         'Check a token before you buy it, catch new launches already risk-scored, screen counterparties against sanctions and scam lists, check a signature request for phishing, simulate a transaction before signing, or check all of it in one preflight call, check liquidation risk, rug-check a watchlist in one call, document a contract before calling it, decode a transaction — pay-per-call tools for autonomous agents, plus NLP utilities. All paid endpoints use the x402 payment protocol — send a request without payment to receive pricing and payment instructions. Include signed USDC payment in the X-PAYMENT header to access the service. No API keys. No accounts. No subscriptions.',
       contact: { name: 'AgentForge', url: baseUrl, email: config.CONTACT_EMAIL },
@@ -560,7 +560,7 @@ export function generateOpenApiSpec(): object {
           operationId: 'contentScan',
           summary: 'Prompt-injection scan for untrusted text before it reaches your LLM',
           description:
-            `Scan tool results, web pages, emails, or token metadata before feeding them to the model. Deterministic rules: instruction overrides, fund-movement directives aimed at the agent, payloads hidden in base64, Morse, zero-width or tag characters and homoglyphs (decoded and re-scanned), private-key and seed-phrase shaped strings (masked), embedded EVM/Solana addresses screened against sanctions and scam lists, punycode and brand-lookalike domains. Verdict clean / suspicious / malicious with a 0-100 score. No LLM. Price: ${PRICING_RULES['/v1/content-scan']}.`,
+            `Scan tool results, web pages, emails, or token metadata before feeding them to the model. Fixed rules plus an AI second opinion (Anthropic Claude; keys and seed phrases are masked before the text is sent): instruction overrides, fund-movement directives aimed at the agent, payloads hidden in base64, Morse, zero-width or tag characters and homoglyphs (decoded and re-scanned), private-key and seed-phrase shaped strings (masked), embedded EVM/Solana addresses screened against sanctions and scam lists, punycode and brand-lookalike domains. Verdict clean / suspicious / malicious with a 0-100 score. Price: ${PRICING_RULES['/v1/content-scan']}.`,
           tags: ['Security'],
           'x-x402-price': PRICING_RULES['/v1/content-scan'],
           'x-agentic-market-category': 'security',

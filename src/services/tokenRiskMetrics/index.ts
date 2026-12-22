@@ -48,7 +48,8 @@ import {
 } from './liquidity.js';
 import { computeCompositeScore } from './composite.js';
 import { etherscanSlot, isEtherscanRateLimit } from '../../utils/etherscanPacer.js';
-import { CHAIN_IDS as CHAIN_ID_MAP } from '../../utils/chains.js';
+import { CHAIN_IDS as CHAIN_ID_MAP, CHAIN_INFO, type EvmChain } from '../../utils/chains.js';
+import { rpcBatch } from '../../utils/evmRpc.js';
 import { fetchDexScreenerEvmTokens, type DexScreenerEvmMarket } from '../dataSources/dexscreener.js';
 
 // ── Etherscan API helper ───────────────────────────────────────────────
@@ -113,6 +114,10 @@ async function computeLive(
 ): Promise<Omit<TokenRiskMetricsOutput, 'relatedServices'>> {
   const registry = getRegistry();
   const computedAt = new Date().toISOString();
+
+  // 0. An address with no code is not a token: refuse (uncharged) instead of scoring it.
+  const [code] = await rpcBatch(chain as EvmChain, [{ method: 'eth_getCode', params: [address, 'latest'] }]).catch(() => [null]);
+  if (code === '0x') throw new Error(`Token not found: no contract at ${address} on ${CHAIN_INFO[chain as EvmChain]?.name ?? chain}`);
 
   // 1. Fetch holder list (top 10)
   let holderData: Array<{ TokenHolderAddress: string; TokenHolderQuantity: string }> = [];
@@ -221,7 +226,7 @@ async function computeLive(
 
   // Permissions
   const permFlags = detectPermissions(abi, { canUpgrade: isProxy });
-  const permissionRisk = scorePermissionRisk(permFlags);
+  const permissionRisk = abi.length > 0 ? scorePermissionRisk(permFlags) : ('unknown' as const);
 
   // Concentration
   const holders = parseHolderList(holderData).map((h) => ({
@@ -267,6 +272,8 @@ async function computeLive(
       marketCapUsd,
       liquidityToMcapRatio: liquidityRatio,
       liquidityRisk,
+      buys24h: dex?.buys24h,
+      sells24h: dex?.sells24h,
       topPools: topPools.length > 0 ? topPools : undefined,
     },
     permissions: {

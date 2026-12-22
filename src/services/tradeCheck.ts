@@ -14,6 +14,7 @@
  */
 
 import { getTokenRiskMetricsWithCost } from './tokenRiskMetrics/index.js';
+import { tokenVerdict } from './tokenRiskMetrics/verdict.js';
 import { getTokenIntelWithCost } from './tokenIntel.js';
 import { getGasPriceWithCost } from './gasOracle.js';
 import { gasOracleInput, type GasOracleInput } from '../schemas/gasOracle.js';
@@ -29,25 +30,27 @@ type IntelResult = Awaited<ReturnType<typeof getTokenIntelWithCost>>;
 type GasResult = Awaited<ReturnType<typeof getGasPriceWithCost>>;
 
 function verdictFrom(
+  address: string,
+  chain: string,
   riskMetrics: RiskMetricsResult['output'],
   intel: IntelResult['output'] | null,
 ): { verdict: TradeCheckOutput['verdict']; reasons: string[] } {
   const reasons: string[] = [];
-  const score = riskMetrics.overallRisk.score;
-  const level = riskMetrics.overallRisk.level;
+  const { score, level } = riskMetrics.overallRisk;
+  const token = tokenVerdict(address, chain, riskMetrics);
   reasons.push(`Composite risk score ${score}/100 (${level})`);
 
   // Both scores run 0 (safe) to 100 (extremely risky).
   const intelScore = intel?.risk?.score;
   if (intelScore !== undefined) reasons.push(`AI risk score ${intelScore}/100`);
 
+  if (token.trusted) reasons.push(`Known token: ${token.trusted}`);
+  reasons.push(...token.gaps);
+
   const worst = Math.max(score, intelScore ?? 0);
-  if (level === 'critical' || worst >= 75) {
-    return { verdict: 'avoid', reasons };
-  }
-  if (level === 'high' || worst >= 50) {
-    return { verdict: 'caution', reasons };
-  }
+  if (level === 'critical' || worst >= 75 || token.verdict === 'avoid') return { verdict: 'avoid', reasons };
+  // A labeled token still gets the score-based caution here: this answers "should I buy", not "is it a scam".
+  if (level === 'high' || worst >= 50 || token.verdict === 'caution') return { verdict: 'caution', reasons };
   return { verdict: 'proceed', reasons };
 }
 
@@ -86,7 +89,7 @@ export async function tradeCheckWithCost(
   if (!intel) degraded.push('intel');
   if (!gas) degraded.push('gas');
 
-  const { verdict, reasons } = verdictFrom(riskMetrics.output, intel?.output ?? null);
+  const { verdict, reasons } = verdictFrom(validated.address, validated.chain, riskMetrics.output, intel?.output ?? null);
 
   const output = tradeCheckOutput.parse({
     verdict,

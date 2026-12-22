@@ -2,6 +2,15 @@
 
 One entry per executor run (newest first). Format: date · item · PR · metrics line · blocked/notes.
 
+## 2026-12-22 · verdict accuracy (v1.15.0), then plan paused
+- Owner decision (in chat): one cheap last try (content scan + the Vercel AI SDK listing), then leave it alone until 2027-01-31. Stop if fewer than three outside teams use it regularly by then. §8 is paused.
+- Why: the 12-22 review ran attacks and harmless samples through the real code. Several checks said "proceed" on dangerous actions, and content scan missed most attacks.
+- Content scan: rules rewritten, plus a Claude Haiku 5.5 second opinion with secrets masked. Blind set of 50 attacks + 50 harmless texts, written by an agent that did not see the scanner: old scanner caught 9/50 and flagged 18/50 harmless; new one, first run, caught 50/50 and flagged 10/50 (2 as malicious). After adding a second look: 50/50 and 4/50, but that run is no longer blind. One model wrote the whole set, so expect worse on real traffic. Rerun: `npx tsx scripts/contentScanEval.ts` (about $0.01).
+- "Proceed" now needs evidence. Signature check: permits to unknown contracts, large transfers to unknown wallets and marketplace orders are at least caution; dust-price orders are avoid. Token checks: unverified source, no contract, thin or missing liquidity, or a no-sells pattern no longer pass. Simulation: EIP-7702 delegation and ERC-1155 batches are read. Not covered: whether a token can be sold after buying.
+- Free MCP cap is keyed on the network address only (a made-up session id used to reset it). Agents sharing one IP now share the cap. `HEAVY_FREE_USER` lines in `dailyPayments.ts` / `growthMetrics.ts` report clients far past the cap.
+- `preflight` accepts `signer`; the MCP examples for `address_check`, `tx_simulate` and `signature_check` are valid and tested.
+- METRICS 30d payers=12 repeat=5 payments=43 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=434 mcp_real=365/35c mcp_pollers=69/23c npm_tools=78 npm_guard=n/a
+
 ## 2026-12-18 · WP-11b next-step hints for pollers (v1.14.1)
 - PR https://github.com/acarchidi/agentforge/pull/50 (merged): `/v1/gas` and MCP `gas_oracle` lead `relatedServices` with `/v1/watch` (signed webhook instead of polling, valid watch body as `suggestedInput`); `/v1/ping` gains a `nextStep` pointing at `preflight` on the free MCP tier (quotes the real cap and price). Static strings in `src/discovery/upsell.ts`; `MCP_DAILY_CAP` moved to `pitch.ts` (re-exported from the MCP server). 767 tests pass.
 - Prod: /catalog v1.14.1, /health/paid 29/29 healthy. A production MCP `gas_oracle` call shows the watch hint. The paid `/v1/ping` `nextStep` is covered by tests, not exercised on prod (the executor never pays); the daily ping bot will receive it.

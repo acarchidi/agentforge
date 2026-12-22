@@ -130,13 +130,27 @@ function base58(buf: Uint8Array): string {
   return out;
 }
 
-/** Hashed identity for an MCP request: session id when the client sends one, else IP + user-agent. */
+/** An IPv6 customer controls a whole /64, so the network part is the identity. */
+function clientNetwork(ip: string): string {
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip); // plain, or IPv4-mapped (::ffff:1.2.3.4)
+  if (v4) return v4[1];
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.toLowerCase().split('%')[0].split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
+ * Hashed identity for an MCP request, used for the free daily cap: the caller's
+ * network address only. The session id and user agent are whatever the caller
+ * sends, so keying on them handed out a fresh quota per made-up value. Vercel
+ * sets x-forwarded-for itself and drops any value the caller supplied.
+ */
 export function mcpClientHash(req: Request): string {
-  const session = req.headers['mcp-session-id'];
-  if (typeof session === 'string' && session.length > 0) return hashClientId(`mcp-session:${session}`);
   const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
-  const ua = (req.headers['user-agent'] as string) || '';
-  return hashClientId(`mcp-client:${ip}|${ua}`);
+  return hashClientId(`mcp-client:${clientNetwork(ip)}`);
 }
 
 /**

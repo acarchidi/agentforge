@@ -17,13 +17,15 @@ export const preflightInput = z
     chain: z.enum(EVM_CHAINS).optional(),
     /** Wallet taking the action (signer / sender). Required with transactions. */
     from: evmAddress.optional(),
+    /** Older name for `from` with signatures; agentforge-tools ≤ 0.6 sends it. */
+    signer: evmAddress.optional(),
     /** Transactions about to be signed, simulated in order. */
     transactions: z.array(txSimulateTx).min(1).max(5).optional(),
     /** EIP-712 typed data about to be signed (object, or its JSON string). */
     typedData: z.union([typedDataSchema, z.string()]).optional(),
     /** x402 PaymentRequired about to be paid. */
     paymentRequired: paymentRequiredSchema.optional(),
-    /** x402 only: the most you expect to pay, in USD. */
+    /** x402 and USDC transfer authorizations: the most you expect to pay, in USD. */
     expectedMaxUsd: z.number().positive().optional(),
     /** Addresses about to receive funds or permissions (EVM or Solana). */
     recipients: z.array(z.string().min(1)).max(PREFLIGHT_LIMITS.recipients).optional(),

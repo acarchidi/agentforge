@@ -6,6 +6,10 @@ interface ClaudeCallParams {
   maxTokens: number;
   temperature?: number;
   model?: ClaudeModel;
+  /** Constrain the answer to this JSON schema (structured outputs). */
+  jsonSchema?: Record<string, unknown>;
+  /** Give up after this long; default is no limit. */
+  timeoutMs?: number;
 }
 
 export type ClaudeModel = 'claude-sonnet-5' | 'claude-haiku-4-5-20251001' | 'claude-haiku-5-5';
@@ -44,7 +48,9 @@ export async function callClaude(
       ...(params.model === 'claude-haiku-5-5' ? { thinking: { type: 'disabled' } } : {}),
       system: params.system,
       messages: [{ role: 'user', content: params.userMessage }],
+      ...(params.jsonSchema ? { output_config: { format: { type: 'json_schema', schema: params.jsonSchema } } } : {}),
     }),
+    ...(params.timeoutMs ? { signal: AbortSignal.timeout(params.timeoutMs) } : {}),
   });
 
   if (!response.ok) {

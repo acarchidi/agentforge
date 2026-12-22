@@ -389,6 +389,12 @@ Waiting on owner (executor appends here):
 
 ## 8. Checklist (the executor ticks these; keep order)
 
+> **PLAN PAUSED (owner, 2026-12-22) until 2027-01-31.** Executor: do not start any item below, open no
+> PRs and publish nothing. Print the metrics, and only if a `HEAVY_FREE_USER` or a new outside payer
+> shows up, add one line to `docs/growth-log.md`. On 2027-01-31 apply the stop rule: fewer than three
+> outside teams using AgentForge regularly means stop (no listing renewal, executor off). This replaces
+> the WP-10c review date.
+
 Items marked **ON HOLD** belong to Bets 2 and 3, which the owner paused on 2026-11-04. Skip them until
 the owner lifts the hold in chat; then remove the marker.
 
