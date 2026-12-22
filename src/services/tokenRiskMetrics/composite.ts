@@ -18,7 +18,8 @@ export interface CompositeInput {
    */
   concentrationRisk?: ConcentrationRisk;
   liquidityRisk: LiquidityRisk;
-  permissionRisk: PermissionRisk;
+  /** 'unknown' when there is no verified ABI to read owner powers from. */
+  permissionRisk: PermissionRisk | 'unknown';
   deployerRisk: DeployerRisk;
   // Optional context for flag generation
   top10HolderPct?: number;
@@ -41,7 +42,7 @@ function riskLevelToScore(risk: string): number {
     case 'medium': return 50;
     case 'high': return 75;
     case 'critical': return 100;
-    case 'unknown': return 50; // treat unknown deployer as moderate risk
+    case 'unknown': return 50; // no data is moderate risk, never no risk
     default: return 0;
   }
 }
@@ -68,6 +69,10 @@ function generateFlags(input: CompositeInput): string[] {
         ? `Top 10 holders control ${pct.toFixed(1)}% of supply`
         : 'Highly concentrated token supply',
     );
+  }
+
+  if (input.permissionRisk === 'unknown') {
+    flags.push('Contract source not verified — owner powers (mint, blacklist, pause) unknown');
   }
 
   if (input.canMint) {

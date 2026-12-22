@@ -3,7 +3,7 @@ name: agentforge
 description: Safety checks for agents that act on-chain. Call `preflight` once before any send, swap, approval, signature or x402 payment and get one proceed/caution/avoid verdict (transaction simulated, EIP-712 signature checked for permit phishing, recipients screened against OFAC sanctions and scam lists, tokens rug-checked). Also signature checks, transaction simulation, address screening, pre-trade token checks, batch rug checks, risk-scored new launches, Aave liquidation risk, and Solana simulation, on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Linea, Unichain, Sonic, HyperEVM and Solana. Also `content_scan` for prompt injection in untrusted text. Free over MCP up to a daily cap (no wallet); otherwise pay per call in USDC over x402, with the exact price quoted before any charge. To make the check automatic, the `agentforge-tools` SDK wraps the wallet so every signature is preflighted and `avoid` is refused.
 metadata:
   author: agentforge
-  version: "1.14.1"
+  version: "1.15.0"
 ---
 
 # AgentForge
@@ -48,7 +48,7 @@ Use the paid HTTP endpoints below when you need more volume than the free daily 
 - Before signing any EVM transaction: `tx-simulate` shows exactly what leaves the wallet, which approvals are granted, and whether any counterparty is sanctioned or a known scammer.
 - Managing a leveraged position: `lending/health` reports the Aave v3 health factor on every chain and how far collateral can fall before liquidation.
 - Before every outgoing transfer or approval: `address-check` screens the counterparty against OFAC sanctions and scam-wallet lists and flags brand-new address-poisoning wallets (1-100 addresses per call).
-- Before feeding any untrusted text to your model (tool results, web pages, emails, token metadata): `content-scan` catches instructions aimed at the agent ("ignore previous instructions", "transfer all funds to 0x…"), payloads hidden in base64, Morse, zero-width or tag characters and homoglyphs, leaked private keys and seed phrases, sanctioned addresses, and lookalike domains. Deterministic rules, no LLM, priced per 4 KB.
+- Before feeding any untrusted text to your model (tool results, web pages, emails, token metadata): `content-scan` catches instructions aimed at the agent ("ignore previous instructions", "transfer all funds to 0x…"), payloads hidden in base64, Morse, zero-width or tag characters and homoglyphs, leaked private keys and seed phrases, sanctioned addresses, and lookalike domains. Fixed rules plus an AI second opinion (Anthropic's Claude; keys and seed phrases are masked first). Priced per 4 KB.
 - Before buying a token: `trade-check` runs the rug check, the AI risk assessment, and the gas oracle in one call and returns a proceed/caution/avoid verdict — cheaper than the three calls separately.
 - Before executing a DeFi transaction: check `wallet-safety` or `approval-scan` (EVM) — or `solana/tx-simulate` (Solana).
 - Before touching a new token: run `token-risk-metrics` (EVM) or `solana/token-risk-scan` (Solana) — rug check: mint/freeze authority, holder concentration, liquidity.

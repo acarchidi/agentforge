@@ -17,6 +17,7 @@ config({ quiet: true });
 
 import { neon } from '@neondatabase/serverless';
 import { listingStatus } from './lib/listingStatus.js';
+import { heavyUserLines, type CapHitRow } from '../src/analytics/heavyUsers.js';
 
 const TEST_PAYERS = new Set([
   '0x794241c8b08c4b91ff840a64ecd74ff9bdf7c135', // Base buyer test wallet
@@ -122,3 +123,9 @@ if (outside.length === 0) {
   console.log(`PAYER_SUMMARY repeat=${repeatPayers.size} new=${newPayers.size}`);
 }
 console.log(listingLine);
+
+const capHits = (await sql`
+  SELECT client_hash, name, COUNT(*)::int AS hits, MAX(ts) AS last_seen
+  FROM events WHERE kind = 'cap_hit' AND ts > now() - (${hours} || ' hours')::interval
+  GROUP BY client_hash, name`) as CapHitRow[];
+for (const line of heavyUserLines(capHits, `${hours}h`)) console.log(line);

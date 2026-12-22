@@ -63,6 +63,9 @@ export interface DexScreenerEvmMarket {
   marketCapUsd: number | null;
   pairCount: number;
   oldestPairCreatedAt: number | null;
+  /** Trades across all pairs in the last 24h; absent when DexScreener reports none. */
+  buys24h?: number;
+  sells24h?: number;
 }
 
 /**
@@ -87,12 +90,13 @@ export async function fetchDexScreenerEvmTokens(
         baseToken?: { address?: string };
         fdv?: number;
         marketCap?: number;
+        txns?: { h24?: { buys?: number; sells?: number } };
       }>;
       if (!Array.isArray(pairs)) continue;
       for (const p of pairs) {
         const addr = p.baseToken?.address?.toLowerCase();
         if (!addr || !chunk.includes(addr)) continue;
-        const prev = out.get(addr) ?? { totalLiquidityUsd: 0, marketCapUsd: null, pairCount: 0, oldestPairCreatedAt: null };
+        const prev: DexScreenerEvmMarket = out.get(addr) ?? { totalLiquidityUsd: 0, marketCapUsd: null, pairCount: 0, oldestPairCreatedAt: null };
         const cap = p.marketCap || p.fdv || null;
         out.set(addr, {
           totalLiquidityUsd: prev.totalLiquidityUsd + (p.liquidity?.usd ?? 0),
@@ -101,6 +105,9 @@ export async function fetchDexScreenerEvmTokens(
           oldestPairCreatedAt: p.pairCreatedAt
             ? Math.min(prev.oldestPairCreatedAt ?? p.pairCreatedAt, p.pairCreatedAt)
             : prev.oldestPairCreatedAt,
+          ...(p.txns?.h24
+            ? { buys24h: (prev.buys24h ?? 0) + (p.txns.h24.buys ?? 0), sells24h: (prev.sells24h ?? 0) + (p.txns.h24.sells ?? 0) }
+            : { buys24h: prev.buys24h, sells24h: prev.sells24h }),
         });
       }
     } catch {

@@ -14,6 +14,7 @@ config({ quiet: true });
 
 import { createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
+import { heavyUserLines, type CapHitRow } from '../src/analytics/heavyUsers.js';
 import { splitMcpUsage, POLLER_TOOLS, type McpUsageRow } from '../src/analytics/mcpUsage.js';
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -83,6 +84,11 @@ const mcpRows = (await sql`
 const mcpSplit = splitMcpUsage(mcpRows);
 const mcp = mcpSplit.total;
 
+const capHits = (await sql`
+  SELECT client_hash, name, COUNT(*)::int AS hits, MAX(ts) AS last_seen
+  FROM events WHERE kind = 'cap_hit' AND ts > now() - ${since}::interval
+  GROUP BY client_hash, name`) as CapHitRow[];
+
 async function npmWeekly(pkg: string): Promise<number | 'n/a'> {
   try {
     const r = await fetch(`https://api.npmjs.org/downloads/point/last-week/${pkg}`, { signal: AbortSignal.timeout(10_000) });
@@ -107,6 +113,7 @@ console.table({
   'npm downloads/week agentforge-tools': { value: dlTools, detail: '' },
   'npm downloads/week x402-sanctions-guard': { value: dlGuard, detail: '' },
 });
+for (const line of heavyUserLines(capHits, `${days}d`)) console.log(line);
 console.log('Top endpoints by outside settlements:');
 console.table(byEndpoint);
 console.log(

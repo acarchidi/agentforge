@@ -13,6 +13,7 @@
  */
 
 import { getTokenRiskMetricsWithCost } from './tokenRiskMetrics/index.js';
+import { tokenVerdict } from './tokenRiskMetrics/verdict.js';
 import { simulateEvmTxWithCost } from './txSimulate.js';
 import { signatureCheckWithCost } from './signatureCheck.js';
 import { screenAddresses } from './addressCheck.js';
@@ -56,19 +57,17 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * Same thresholds as /v1/trade-check (critical → avoid, high → caution), except
- * that a token our registry labels safe or low-risk proceeds: issuer-mintable
- * majors (USDC, Binance-Peg assets, CAKE) score "high" on owner powers alone.
+ * Verdict rules shared with /v1/trade-check (see tokenRiskMetrics/verdict.ts). A
+ * token our registry labels safe or low-risk proceeds: issuer-mintable majors
+ * (USDC, Binance-Peg assets, CAKE) score "high" on owner powers alone.
  */
 async function checkToken(address: string, chain: EvmChain, source: TokenItem['source'], ms: number, texts: string[]): Promise<TokenItem> {
   try {
     const { output: m } = await withTimeout(getTokenRiskMetricsWithCost({ address, chain }), ms);
     for (const t of [m.name, m.symbol]) if (typeof t === 'string' && t) texts.push(t);
     const { score, level } = m.overallRisk;
-    const known = getRegistry().lookup(address, chain);
-    const trusted = known && (known.riskLevel === 'safe' || known.riskLevel === 'low');
-    const verdict: Verdict = trusted ? 'proceed' : level === 'critical' || score >= 75 ? 'avoid' : level === 'high' || score >= 50 ? 'caution' : 'proceed';
-    const flags = trusted ? [`Known token: ${known.name}`, ...m.overallRisk.flags] : m.overallRisk.flags;
+    const { verdict, trusted, gaps } = tokenVerdict(address, chain, m);
+    const flags = [...(trusted ? [`Known token: ${trusted}`] : []), ...gaps, ...m.overallRisk.flags];
     return { address, source, status: 'ok', verdict, riskScore: score, riskLevel: level, flags };
   } catch (e) {
     return { address, source, status: 'error', error: e instanceof Error ? e.message : 'token check failed' };
@@ -114,7 +113,7 @@ export async function preflightWithCost(
       ? signatureCheckWithCost({
           typedData: v.typedData,
           paymentRequired: v.paymentRequired,
-          signer: v.from,
+          signer: v.from ?? v.signer,
           chain: v.chain,
           expectedMaxUsd: v.expectedMaxUsd,
         })

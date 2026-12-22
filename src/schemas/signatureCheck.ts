@@ -39,7 +39,7 @@ export const signatureCheckInput = z
     signer: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
     /** Chain the signer is on, for screening and token lookups. Defaults to the typed data's chainId, else base. */
     chain: z.enum(SIGNATURE_CHAINS).optional(),
-    /** x402 only: refuse if any payment option asks for more than this many USD. */
+    /** Refuse x402 payments and USDC transfer authorizations above this many USD. */
     expectedMaxUsd: z.number().positive().optional(),
   })
   .refine((v) => !!v.typedData !== !!v.paymentRequired, {

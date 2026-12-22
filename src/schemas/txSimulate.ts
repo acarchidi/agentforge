@@ -16,6 +16,8 @@ export const txSimulateTx = z.object({
   /** Wei, as hex or a decimal string. */
   value: z.union([hex, z.string().regex(/^\d+$/)]).default('0x0'),
   gas: hex.optional(),
+  /** EIP-7702 delegations carried by the transaction. Each one hands the wallet's code to `address`. */
+  authorizationList: z.array(z.object({ address: addr }).passthrough()).max(10).optional(),
 });
 
 export const txSimulateInput = z.object({
@@ -63,7 +65,7 @@ export const txSimulateOutput = z.object({
   })),
   counterparties: z.array(z.object({
     address: z.string(),
-    role: z.enum(['to', 'recipient', 'spender']),
+    role: z.enum(['to', 'recipient', 'spender', 'delegate']),
     verdict: z.enum(['block', 'caution', 'no_known_issues']),
     label: z.string().optional(),
     isContract: z.boolean().nullable().optional(),

@@ -1114,7 +1114,7 @@ export function buildRouteConfig() {
         network: networkId,
         payTo: config.PAY_TO_ADDRESS,
       }],
-      description: `Prompt-injection scan for untrusted text (tool results, web pages, emails, token metadata) before an agent feeds it to its LLM: instruction overrides, fund-movement directives, base64/Morse/zero-width/homoglyph payloads, leaked keys and seed phrases, addresses screened against sanctions and scam lists, lookalike domains. Deterministic, no LLM. ${PRICING_RULES['/v1/content-scan']}. Category: security.`,
+      description: `Prompt-injection scan for untrusted text (tool results, web pages, emails, token metadata) before an agent feeds it to its LLM: instruction overrides, fund-movement directives, base64/Morse/zero-width/homoglyph payloads, leaked keys and seed phrases, addresses screened against sanctions and scam lists, lookalike domains. Fixed rules plus an AI second opinion. ${PRICING_RULES['/v1/content-scan']}. Category: security.`,
       mimeType: 'application/json',
       extensions: {
         ...declareDiscoveryExtension({

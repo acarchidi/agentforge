@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { encodeAbiParameters, encodeFunctionData, erc20Abi, maxUint256, pad } from 'viem';
+import { encodeAbiParameters, encodeFunctionData, erc20Abi, maxUint256, pad, toEventSelector } from 'viem';
 
 vi.mock('../../src/utils/evmRpc.js', async (orig) => ({
   ...(await orig<typeof import('../../src/utils/evmRpc.js')>()),
@@ -105,6 +105,28 @@ describe('tx-simulate', () => {
     expect(decodeRevert(`0x4e487b71${word(0x11n).slice(2)}`)).toBe('panic 0x11');
     expect(decodeRevert('0xdeadbeef')).toBe('custom error 0xdeadbeef');
     expect(decodeRevert('0x')).toBe('reverted without a reason');
+  });
+
+  it('avoids an EIP-7702 delegation to an unidentified contract; removing one is fine', async () => {
+    stubRpc({ contracts: [FRESH] });
+    stubSim({ result: [{ calls: [{ status: '0x1', returnData: '0x', logs: [] }] }] });
+    const run = async (address: string) =>
+      (await simulateEvmTxWithCost({ chain: 'base', from: FROM, transactions: [{ to: POOL, authorizationList: [{ address, chainId: 8453, nonce: 1 }] }] })).output;
+    const bad = await run(FRESH);
+    expect(bad.verdict).toBe('avoid');
+    expect(bad.reasons.join(' ')).toMatch(/full control of the wallet/);
+    expect(bad.counterparties.find((c) => c.address === FRESH)?.role).toBe('delegate');
+    expect((await run('0x0000000000000000000000000000000000000000')).verdict).toBe('proceed');
+  });
+
+  it('counts every NFT in an ERC-1155 batch transfer', async () => {
+    stubRpc();
+    const TRANSFER_BATCH = toEventSelector('TransferBatch(address,address,address,uint256[],uint256[])');
+    const data = encodeAbiParameters([{ type: 'uint256[]' }, { type: 'uint256[]' }], [[7n, 9n], [1n, 3n]]);
+    stubSim({ result: [{ calls: [{ status: '0x1', returnData: '0x', logs: [{ address: POOL, topics: [TRANSFER_BATCH, t(FROM), t(FROM), t(FRESH)], data }] }] }] });
+    const { output } = await simulateEvmTxWithCost({ chain: 'base', from: FROM, transactions: [{ to: POOL }] });
+    expect(output.assetChanges.map((c) => c.delta)).toEqual(['-1', '-3']);
+    expect(output.verdict).not.toBe('proceed');
   });
 
   it('rejects more than 5 transactions', async () => {

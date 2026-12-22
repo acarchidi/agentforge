@@ -63,6 +63,9 @@ export const tokenRiskMetricsOutput = z.object({
     /** < 0.01 = very thin (dangerous), 0.01-0.05 = thin, 0.05-0.15 = moderate, > 0.15 = deep */
     liquidityToMcapRatio: z.number().optional(),
     liquidityRisk: liquidityRiskLevel,
+    /** Trades in the last 24h. Many buys with no sells is the honeypot pattern. */
+    buys24h: z.number().int().optional(),
+    sells24h: z.number().int().optional(),
     topPools: z
       .array(
         z.object({
@@ -91,7 +94,8 @@ export const tokenRiskMetricsOutput = z.object({
     hasOwner: z.boolean(),
     /** Ownership renounced (owner = 0x0) */
     isRenounced: z.boolean().optional(),
-    permissionRisk: permissionRiskLevel,
+    /** 'unknown' when the contract source is not verified: the flags above are then false for lack of data. */
+    permissionRisk: z.union([permissionRiskLevel, z.literal('unknown')]),
   }),
 
   // === DEPLOYER HISTORY ===

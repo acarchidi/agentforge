@@ -21,6 +21,7 @@ const TOPIC = {
   approval: '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
   approvalForAll: '0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31',
   transferSingle: '0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62',
+  transferBatch: '0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb',
 };
 /** traceTransfers reports native ETH moves as Transfer logs from this pseudo-address. */
 const NATIVE = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
@@ -171,6 +172,16 @@ export async function simulateEvmTxWithCost(
       const key = `${token}:${id.toString()}`;
       if (src === from) { bump(key, 'erc1155', -value, id.toString()); recipients.add(dst); assetsOut++; nftOut = true; }
       if (dst === from) { bump(key, 'erc1155', value, id.toString()); assetsIn++; }
+    } else if (t0 === TOPIC.transferBatch && log.topics.length === 4) {
+      const src = topicAddr(log.topics[2]);
+      const dst = topicAddr(log.topics[3]);
+      const [ids, values] = decodeAbiParameters([{ type: 'uint256[]' }, { type: 'uint256[]' }], log.data as `0x${string}`);
+      ids.forEach((id, i) => {
+        const key = `${token}:${id.toString()}`;
+        const value = values[i] ?? 0n;
+        if (src === from) { bump(key, 'erc1155', -value, id.toString()); recipients.add(dst); assetsOut++; nftOut = true; }
+        if (dst === from) { bump(key, 'erc1155', value, id.toString()); assetsIn++; }
+      });
     } else if (t0 === TOPIC.approval && t1 && t2 && topicAddr(t1) === from) {
       const amount = BigInt(log.data === '0x' ? 0 : log.data);
       if (amount > 0n) approvals.push({ token, spender: topicAddr(t2), amount: amount.toString(), unlimited: amount >= UNLIMITED, kind: 'erc20' });
@@ -233,7 +244,8 @@ export async function simulateEvmTxWithCost(
   const noGas = nativeBalance === 0n && !insufficientValue;
 
   // ── Counterparty screening ──
-  const roles = new Map<string, 'to' | 'recipient' | 'spender'>();
+  type Role = TxSimulateOutput['counterparties'][number]['role'];
+  const roles = new Map<string, Role>();
   for (const t of v.transactions) roles.set(t.to.toLowerCase(), 'to');
   for (const t of v.transactions) {
     const ic = intendedCounterparty(t.data);
@@ -241,10 +253,14 @@ export async function simulateEvmTxWithCost(
   }
   for (const r of recipients) if (r !== from && !roles.has(r)) roles.set(r, 'recipient');
   for (const a of approvals) roles.set(a.spender, 'spender');
+  // EIP-7702: address zero removes a delegation; anything else gains full control of the wallet.
+  const delegates = [...new Set(v.transactions.flatMap((t) => t.authorizationList ?? []).map((a) => a.address.toLowerCase()))]
+    .filter((a) => a !== '0x0000000000000000000000000000000000000000');
+  for (const d of delegates) roles.set(d, 'delegate');
   const screened = await screenAddresses([...roles.keys()].map((address) => ({ address, chain })));
   const counterparties: TxSimulateOutput['counterparties'] = screened.map((s) => ({
     address: s.address,
-    role: roles.get(s.address.toLowerCase()) as 'to' | 'recipient' | 'spender',
+    role: roles.get(s.address.toLowerCase()) as Role,
     verdict: s.verdict,
     label: s.knownEntity?.name,
     isContract: s.isContract,
@@ -262,7 +278,10 @@ export async function simulateEvmTxWithCost(
   for (const b of blocked) reasons.push(`${b.role} ${b.address} is on a sanctions or scam list`);
   for (const a of approvalToEoa) reasons.push(`Grants ${a.kind === 'operator' ? 'operator rights' : 'a token approval'} to a plain wallet (${a.spender}), a common drainer pattern`);
 
-  if (anyRevert || blocked.length || approvalToEoa.length || insufficientValue) {
+  const unknownDelegates = delegates.filter((d) => !byAddr.get(d)?.label);
+  for (const d of unknownDelegates) reasons.push(`Delegates full control of the wallet to an unidentified contract (${d}) via EIP-7702; it could move every asset`);
+
+  if (anyRevert || unknownDelegates.length || blocked.length || approvalToEoa.length || insufficientValue) {
     verdict = 'avoid';
   } else {
     const unlimitedUnknown = approvals.filter((a) => a.unlimited && !a.spenderLabel);
@@ -271,8 +290,9 @@ export async function simulateEvmTxWithCost(
     const cautionParties = counterparties.filter((c) => c.verdict === 'caution');
     for (const c of cautionParties) reasons.push(`${c.role} ${c.address} needs caution (new or high-risk address)`);
     if (unknownRecipientsOnly) reasons.push('Assets go to an unlabeled wallet and nothing comes back');
+    if (delegates.length) reasons.push('Delegates control of the wallet to a contract via EIP-7702');
     if (noGas) reasons.push('Sender has no ETH to pay gas; the transaction cannot be broadcast from this wallet as-is');
-    if (unlimitedUnknown.length || nftOut || cautionParties.length || unknownRecipientsOnly || noGas) verdict = 'caution';
+    if (delegates.length || unlimitedUnknown.length || nftOut || cautionParties.length || unknownRecipientsOnly || noGas) verdict = 'caution';
   }
   if (verdict === 'proceed') reasons.push('Executes successfully; no risky approvals or flagged counterparties');
 

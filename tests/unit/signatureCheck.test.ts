@@ -92,6 +92,34 @@ describe('signatureCheckWithCost', () => {
     expect(ok.output.grants[0].toLabel).toMatch(/Universal Router/);
   });
 
+  it('questions large or unpriceable transfers to someone we cannot identify, not small USDC payments', async () => {
+    const transfer = (value: string, to = `0x${'12'.repeat(20)}`) => ({
+      domain: { name: 'USD Coin', version: '2', chainId: 8453, verifyingContract: USDC_BASE },
+      primaryType: 'TransferWithAuthorization',
+      message: { from: SIGNER, to, value, validAfter: 0, validBefore: soonReal, nonce: '0x00' },
+    });
+    expect((await signatureCheckWithCost({ typedData: transfer('1000000000000') })).output.verdict).toBe('caution');
+    expect((await signatureCheckWithCost({ typedData: transfer('5000') })).output.verdict).toBe('proceed');
+    expect((await signatureCheckWithCost({ typedData: transfer('5000000'), expectedMaxUsd: 1 })).output.verdict).toBe('avoid');
+  });
+
+  it('is cautious about any permit to a contract we do not recognize', async () => {
+    const { output } = await signatureCheckWithCost({ typedData: permit(`0x${'34'.repeat(20)}`, '1000000', soonReal) });
+    expect(output.verdict).toBe('caution');
+    expect(output.reasons.join(' ')).toMatch(/not a contract we recognize/);
+  });
+
+  it('avoids marketplace orders that pay dust and never waves one through', async () => {
+    const order = (amount: string, endAmount = amount) => ({
+      domain: { name: 'Seaport', chainId: 1 },
+      primaryType: 'OrderComponents',
+      message: { offerer: SIGNER, offer: [{ itemType: 2, token: ROUTER, startAmount: '1' }], consideration: [{ itemType: 0, token: '0x0000000000000000000000000000000000000000', startAmount: amount, endAmount, recipient: SIGNER }], endTime: soonReal },
+    });
+    expect((await signatureCheckWithCost({ typedData: order('1') })).output.verdict).toBe('avoid');
+    expect((await signatureCheckWithCost({ typedData: order('1000000000000000000', '1') })).output.verdict).toBe('avoid');
+    expect((await signatureCheckWithCost({ typedData: order('1000000000000000000') })).output.verdict).toBe('caution');
+  });
+
   it('checks x402 payment options: USDC, payee screening, and the price cap', async () => {
     const accepts = [{ scheme: 'exact', network: 'eip155:8453', asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', amount: '5000', payTo: SIGNER, extra: { name: 'USD Coin', version: '2' } }];
     const ok = await signatureCheckWithCost({ paymentRequired: { accepts }, expectedMaxUsd: 0.01 });
