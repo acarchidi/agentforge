@@ -2,6 +2,9 @@
 
 One entry per executor run (newest first). Format: date · item · PR · metrics line · blocked/notes.
 
+## 2026-12-23 · metrics only (plan paused)
+- HEAVY_FREE_USER 94e37d802b8cda58: ran `content_scan` over MCP around the clock 2026-12-07 to 12-10 (40 free calls, then 1,796 refused by the daily cap), never seen since 12-10 17:31 UTC; it stopped before the v1.15.0 scanner fix. No new outside payers in 72h (4 payments, $0.010, 3 repeat wallets). METRICS 30d payers=12 repeat=5 payments=43 usd=0.09 credit_packs=0 credit_calls=0 guard_calls=0 mcp_calls=450 mcp_real=382/42c mcp_pollers=68/23c npm_tools=84 npm_guard=n/a
+
 ## 2026-12-22 · verdict accuracy (v1.15.0), then plan paused
 - Owner decision (in chat): one cheap last try (content scan + the Vercel AI SDK listing), then leave it alone until 2027-01-31. Stop if fewer than three outside teams use it regularly by then. §8 is paused.
 - Why: the 12-22 review ran attacks and harmless samples through the real code. Several checks said "proceed" on dangerous actions, and content scan missed most attacks.
